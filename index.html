@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAR☆ · Descargar</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 20%, #0c3a6b 0%, #061b35 55%, #030d1c 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #eaf4ff; padding: 20px;
+  }
+  main { width: 100%; max-width: 420px; text-align: center; }
+  h1 { font-size: 40px; margin: 0 0 6px; letter-spacing: 2px; }
+  p { color: #b8d9f7; line-height: 1.5; margin: 8px 0; }
+  .invita { margin: 18px 0; padding: 12px 14px; border: 1px solid #1763a8; border-radius: 14px; background: rgba(8,32,58,.8); }
+  .invita b { color: #7ce0b0; }
+  button {
+    width: 100%; height: 56px; border: 0; border-radius: 30px; margin-top: 14px;
+    background: #087df5; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  button:disabled { background: #245b91; }
+  small { display: block; color: #8fb4d8; margin-top: 14px; line-height: 1.45; }
+  #msg { min-height: 20px; color: #7ce0b0; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CAR☆</h1>
+  <p>Comparte tu ubicación en grupos y llega acompañado.</p>
+
+  <div class="invita" id="invita" hidden>
+    Te invitó <b id="quien"></b>
+  </div>
+
+  <button id="bajar" disabled>Buscando la última versión…</button>
+  <p id="msg"></p>
+
+  <small>
+    Al instalar, Android puede pedirte permitir la instalación desde el navegador.
+    Después abre CAR☆, regístrate y, al elegir tu licencia, tu invitación aparecerá sola.
+  </small>
+</main>
+
+<script>
+  var USUARIO = "carll-v41", REPO = "car-app";
+  var ref = (new URLSearchParams(location.search).get("ref") || "").replace(/^@/, "");
+  if (!/^[A-Za-z0-9._]{3,20}$/.test(ref)) ref = "";
+
+  var boton = document.getElementById("bajar");
+  var msg = document.getElementById("msg");
+  var urlApk = "";
+
+  if (ref) {
+    document.getElementById("invita").hidden = false;
+    document.getElementById("quien").textContent = "@" + ref;
+  }
+
+  function copiar(texto) {
+    // Copia el código de quien invita; la app lo lee al abrirse.
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(texto).catch(function () { copiarViejo(texto); });
+    }
+    copiarViejo(texto);
+    return Promise.resolve();
+  }
+
+  function copiarViejo(texto) {
+    var t = document.createElement("textarea");
+    t.value = texto; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(t);
+  }
+
+  fetch("https://api.github.com/repos/" + USUARIO + "/" + REPO + "/releases/latest")
+    .then(function (r) { return r.json(); })
+    .then(function (rel) {
+      var apk = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+      if (apk) {
+        urlApk = apk.browser_download_url;
+        boton.textContent = "DESCARGAR CAR☆ " + (rel.tag_name || "");
+      } else {
+        urlApk = "https://github.com/" + USUARIO + "/" + REPO + "/releases/latest";
+        boton.textContent = "IR A LA DESCARGA";
+      }
+      boton.disabled = false;
+    })
+    .catch(function () {
+      urlApk = "https://github.com/" + USUARIO + "/" + REPO + "/releases/latest";
+      boton.textContent = "IR A LA DESCARGA";
+      boton.disabled = false;
+    });
+
+  boton.addEventListener("click", function () {
+    var seguir = function () {
+      msg.textContent = ref ? "Listo: tu invitación quedó guardada. Instala la app." : "";
+      location.href = urlApk;
+    };
+    if (ref) { copiar("CARREF:" + ref).then(seguir); } else { seguir(); }
+  });
+</script>
+</body>
+</html>
